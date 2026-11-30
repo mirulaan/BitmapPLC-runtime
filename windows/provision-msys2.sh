@@ -22,6 +22,13 @@ echo "OpenPLC Directory: $OPENPLC_DIR"
 cd "$OPENPLC_DIR"
 ./install.sh --native
 
+# Ensure VC3000 native plugin DLL directory exists for Windows x64
+if [ -d "$OPENPLC_DIR/drivers/vc3000" ]; then
+    echo "VC3000 SDK runtime files present in $OPENPLC_DIR/drivers/vc3000"
+else
+    echo "Warning: $OPENPLC_DIR/drivers/vc3000 not found; VC3000 hardware I/O will require MvIOInterfaceBox.dll at runtime"
+fi
+
 # Clean up to reduce size for the installer payload
 echo "Cleaning up to reduce size..."
 pacman -Scc --noconfirm || true

@@ -51,3 +51,7 @@ core/src/program.st
 
 # Transient SBOM build output (archived on the security-archive branch)
 /sbom/
+
+# Windows installer payload and compiled .exe output
+/windows/payload/
+/windows/output/

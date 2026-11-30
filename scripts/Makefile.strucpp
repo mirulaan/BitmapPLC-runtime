@@ -81,7 +81,7 @@ CXX_BIN := g++
 # it never leaves -- one build's image stays pinned for the life of the process.
 CXXFLAGS := -std=c++17 -O1 -pipe -fPIC -Wall -DSTRUCPP_THREADED -fno-gnu-unique -MMD -MP \
             -Wno-unknown-pragmas -Wno-deprecated-declarations \
-            -I $(GENERATED_DIR) -I $(RUNTIME_INC) -I $(PYTHON_INC)
+            -I $(GENERATED_DIR) -I $(RUNTIME_INC) -I $(PYTHON_INC) -I core/src/lib
 
 # Python POU stubs (`{external …}` blocks emitted by the editor) call
 # `getpid()`, `create_shm_name()`, `python_block_loader()`. Those
@@ -141,6 +141,8 @@ GEN_OBJ := $(patsubst $(GENERATED_DIR)/%.cpp,$(BUILD_DIR)/%.o,$(GEN_CPP))
 
 SHIM_OBJ      := $(BUILD_DIR)/runtime_v4_entry.o
 PYTHON_OBJ    := $(if $(wildcard $(PYTHON_LOADER)),$(BUILD_DIR)/python_loader.o,)
+PLC_TCP_CPP   := core/src/lib/plc_tcp_native.cpp
+PLC_TCP_OBJ   := $(if $(wildcard $(PLC_TCP_CPP)),$(BUILD_DIR)/plc_tcp_native.o,)
 CBLOCKS_CPP   := $(wildcard $(GENERATED_DIR)/c_blocks_code.cpp)
 CBLOCKS_OBJ   := $(patsubst $(GENERATED_DIR)/%.cpp,$(BUILD_DIR)/%.o,$(CBLOCKS_CPP))
 
@@ -149,16 +151,19 @@ LIBPLC := $(BUILD_DIR)/new_libplc.so
 # Auto-generated header-dependency files (one .d per .o, emitted by -MMD).
 # -include (leading dash) ignores them on the first build when they don't
 # exist yet; once present, they make `make` header-change aware.
-ALL_OBJS := $(GEN_OBJ) $(SHIM_OBJ) $(CBLOCKS_OBJ) $(PYTHON_OBJ)
+ALL_OBJS := $(GEN_OBJ) $(SHIM_OBJ) $(CBLOCKS_OBJ) $(PYTHON_OBJ) $(PLC_TCP_OBJ)
 DEPS     := $(ALL_OBJS:.o=.d)
 
-# Cygwin/MSYS2: TCP/UDP communication blocks aren't supported, fall
-# back to no-op stubs so blocks-using programs still link.
+# Cygwin/MSYS2: legacy MatIEC TCP/UDP communication blocks fall back to
+# no-op stubs so programs referencing client_tcp_udp symbols still link.
+# MinGW native targets also link -lws2_32 for plc_tcp_native.cpp.
 UNAME_S := $(shell uname -s)
 IS_WINDOWS := $(if $(filter CYGWIN_NT-% MSYS_NT-% MINGW64_NT-% MINGW32_NT-%,$(UNAME_S)),1,)
+IS_MINGW := $(if $(filter MINGW64_NT-% MINGW32_NT-%,$(UNAME_S)),1,)
 COMM_STUB_OBJ := $(if $(IS_WINDOWS),$(BUILD_DIR)/comm_stubs.o,)
+TCP_LIBS := $(if $(IS_MINGW),-lws2_32,)
 
-EXTRA_OBJS := $(CBLOCKS_OBJ) $(PYTHON_OBJ) $(COMM_STUB_OBJ)
+EXTRA_OBJS := $(CBLOCKS_OBJ) $(PYTHON_OBJ) $(PLC_TCP_OBJ) $(COMM_STUB_OBJ)
 
 .PHONY: all clean
 .DEFAULT_GOAL := all
@@ -169,7 +174,7 @@ all: $(LIBPLC)
 # objects are interchangeable. -lpthread / -lrt match the historical
 # compile.sh.
 $(LIBPLC): $(GEN_OBJ) $(SHIM_OBJ) $(EXTRA_OBJS) | $(BUILD_DIR)
-	g++ -shared -fPIC -o $@ $^ -lpthread -lrt
+	g++ -shared -fPIC -o $@ $^ -lpthread -lrt $(TCP_LIBS)
 	@echo "[INFO] Build complete: $@"
 
 # Generated TUs from the editor's upload. Force-include iec_python.h
@@ -208,6 +213,11 @@ endif
 $(BUILD_DIR)/python_loader.o: $(PYTHON_LOADER) | $(BUILD_DIR)
 	@echo "[INFO] Compiling python_loader.c..."
 	$(CC) -O2 -fPIC -MMD -MP -I core/src/plc_app -c $< -o $@
+
+# Native TCP socket backend for Communication library FBs.
+$(BUILD_DIR)/plc_tcp_native.o: $(PLC_TCP_CPP) | $(BUILD_DIR)
+	@echo "[INFO] Compiling plc_tcp_native.cpp..."
+	$(CXX) -std=c++17 -O2 -pipe -fPIC -Wall -MMD -MP -I core/src/lib -c $< -o $@
 
 # Cygwin TCP/UDP stub — written on demand, then compiled.
 $(BUILD_DIR)/comm_stubs.o: | $(BUILD_DIR)

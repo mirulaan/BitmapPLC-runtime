@@ -1,0 +1,14 @@
+{
+  "comPort": "AUTO",
+  "enableGpio": false,
+  "diPolarity": "PNP",
+  "doPolarity": "PNP",
+  "pollIntervalMs": 50,
+  "dllDir": "./drivers/vc3000",
+  "lightChannels": [
+    { "channel": 1, "brightness": 0, "state": "OFF", "edge": "RISING", "durationMs": 1000 },
+    { "channel": 2, "brightness": 0, "state": "OFF", "edge": "RISING", "durationMs": 1000 },
+    { "channel": 3, "brightness": 0, "state": "OFF", "edge": "RISING", "durationMs": 1000 },
+    { "channel": 4, "brightness": 0, "state": "OFF", "edge": "RISING", "durationMs": 1000 }
+  ]
+}
