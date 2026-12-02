@@ -40,9 +40,25 @@ echo MSYS2 Root: %MSYS2_ROOT%
 echo OpenPLC Dir: %OPENPLC_WIN_PATH%
 echo.
 
-REM Create runtime directory if it doesn't exist
+REM Create runtime and tmp directories if they don't exist
 if not exist "%MSYS2_ROOT%\run\runtime" (
     mkdir "%MSYS2_ROOT%\run\runtime" 2>nul
+)
+if not exist "%MSYS2_ROOT%\tmp" (
+    mkdir "%MSYS2_ROOT%\tmp" 2>nul
+)
+
+REM Launch System Tray manager (runs both Runtime and VC3000 Bridge hidden in background)
+if exist "%SCRIPT_DIR%\OpenPLCTray.exe" (
+    set "PATH=%MSYS2_ROOT%\usr\bin;%PATH%"
+    start "" "%SCRIPT_DIR%\OpenPLCTray.exe"
+    exit /b 0
+)
+
+REM Fallback console mode if OpenPLCTray.exe is absent
+if exist "%SCRIPT_DIR%\StartVC3000Bridge.bat" (
+    echo Starting HIK VC3000 Modbus TCP Bridge...
+    start "HIK VC3000 Modbus Bridge" /min "%SCRIPT_DIR%\StartVC3000Bridge.bat"
 )
 
 REM Start the OpenPLC Runtime

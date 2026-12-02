@@ -1,0 +1,9 @@
+{
+  "diPolarity": "PNP",
+  "doPolarity": "PNP",
+  "comPort": "",
+  "enableGpio": true,
+  "pollMs": 20,
+  "host": "127.0.0.1",
+  "port": 5020
+}

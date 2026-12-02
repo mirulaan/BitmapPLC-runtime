@@ -2,7 +2,9 @@
 ; This script creates a Windows installer that bundles MSYS2 with all dependencies
 
 #define MyAppName "OpenPLC Runtime"
-#define MyAppVersion "4.0"
+#ifndef MyAppVersion
+  #define MyAppVersion "4.4.1"
+#endif
 #define MyAppPublisher "Autonomy Logic"
 #define MyAppURL "https://autonomylogic.com"
 #define MyAppExeName "StartOpenPLC.bat"
@@ -59,13 +61,20 @@ Source: "payload\msys64\*"; DestDir: "{app}\msys64"; Flags: ignoreversion recurs
 ; Bundle the OpenPLC Runtime
 Source: "payload\openplc-runtime\*"; DestDir: "{app}\openplc-runtime"; Flags: ignoreversion recursesubdirs createallsubdirs
 
+; Bundle the HIK VC3000 Modbus TCP Bridge
+Source: "payload\vc3000-bridge\*"; DestDir: "{app}\vc3000-bridge"; Flags: ignoreversion recursesubdirs createallsubdirs
+
 ; Launcher and support files
+Source: "OpenPLCTray.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "StartOpenPLC.bat"; DestDir: "{app}"; Flags: ignoreversion
+Source: "StartVC3000Bridge.bat"; DestDir: "{app}"; Flags: ignoreversion
+Source: "vc3000-bridge.json"; DestDir: "{app}"; Flags: onlyifdoesntexist
 Source: "openplc.ico"; DestDir: "{app}"; Flags: ignoreversion
 
 [Icons]
 ; Start Menu shortcuts (per-user, no admin needed)
 Name: "{userprograms}\{#MyAppName}\Start OpenPLC Runtime"; Filename: "{app}\{#MyAppExeName}"; WorkingDir: "{app}"; IconFilename: "{app}\openplc.ico"
+Name: "{userprograms}\{#MyAppName}\Start VC3000 Bridge"; Filename: "{app}\StartVC3000Bridge.bat"; WorkingDir: "{app}"; IconFilename: "{app}\openplc.ico"
 Name: "{userprograms}\{#MyAppName}\MSYS2 Terminal"; Filename: "{app}\msys64\msys2.exe"; WorkingDir: "{app}\msys64"
 Name: "{userprograms}\{#MyAppName}\Uninstall {#MyAppName}"; Filename: "{uninstallexe}"
 

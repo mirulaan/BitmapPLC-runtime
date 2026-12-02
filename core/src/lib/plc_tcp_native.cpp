@@ -7,6 +7,12 @@
  * Supports Windows (Winsock2) and POSIX (Linux, MSYS2/Cygwin).
  */
 
+#if !defined(_WIN32) || defined(__CYGWIN__)
+#ifndef _POSIX_C_SOURCE
+#define _POSIX_C_SOURCE 200809L
+#endif
+#endif
+
 #include "plc_tcp.h"
 
 #include <chrono>

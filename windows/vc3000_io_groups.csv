@@ -1,0 +1,5 @@
+name,functionCode,cycleTime,offset,length,errorHandling
+VC3000_Serial_DI,2,50,0,8,set-to-zero
+VC3000_Main_GPI,2,50,8,8,set-to-zero
+VC3000_Serial_DO,15,50,0,16,
+VC3000_Main_GPO,15,50,16,8,
